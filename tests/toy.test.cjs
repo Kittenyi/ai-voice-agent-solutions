@@ -1,0 +1,20 @@
+// 用 Node 标准库执行网页中的同一份纯计算逻辑。
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'toy.html'), 'utf8');
+const src = html.split('<script>')[1].split('function render()')[0];
+const {compute, args} = require('node:vm').runInNewContext(src + '\n({compute,args:config.map(x=>x[1])})');
+const r = compute(args);
+assert.equal(r.active, 60000);
+assert.equal(r.pilot, 90000);
+assert.equal(r.extra, 2350);
+assert.equal(r.monthOne, 7350);
+assert.equal(r.needed, 24);
+const floor = args.slice();
+floor[6] = 0;
+assert.equal(compute(floor).needed, 69);
+args[5] = 100;
+assert.equal(compute(args).extra, 28000);
+args[7] = .04;
+assert.equal(compute(args).needed, 0);
+console.log('设备切量、保底、全量与低价情景通过');

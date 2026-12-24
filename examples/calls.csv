@@ -1,0 +1,9 @@
+call_id,status,seconds,tts_seconds,demand,permission,accepted,dnc
+s01,answered,12,6,0,0,0,0
+s02,answered,60,25,1,1,1,0
+s03,answered,61,27,1,1,0,0
+s04,voicemail,11,4,0,0,0,0
+s05,unanswered,0,0,0,0,0,0
+s06,answered,27,12,0,0,0,1
+s07,answered,125,66,1,1,1,0
+s08,dropped,8,3,0,0,0,0

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>语音供应商切换测算 · AI 玩具</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1100px;background:#f5f5f0;color:#172e32;padding:36px 5%;font:16px/1.65 system-ui,"PingFang SC",sans-serif}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid #b4c5bf;padding-bottom:14px}header b{letter-spacing:.1em;color:#176d64;font-size:13px}
+h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.04em;margin:26px 0 4px}h2{font-size:18px;margin:0 0 14px}
+p{margin:6px 0 16px}small,label,footer{font-size:14px;color:#425b5e}main{display:grid;grid-template-columns:1.05fr 1fr;gap:22px;margin:22px 0}
+section,aside{padding:24px;border-radius:16px}section{background:white;border:1px solid #dae2dd}aside{background:#103d3c;color:white}aside small{color:#bfddd1}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}input,button{font:inherit;border:1px solid #bccac6;border-radius:7px;padding:7px 10px;background:white;color:#174541}input{width:100%;display:block;font-size:17px;font-variant-numeric:tabular-nums;margin-top:4px}
+button{cursor:pointer;font-size:14px}button:hover,button:focus{background:#ccf4dc}label{min-width:0}strong{display:block;font-size:clamp(29px,4vw,42px);color:#c7f9b7}
+.row{padding:9px 0;border-bottom:1px solid #ffffff30;font-size:15px}.bar{height:10px;margin:6px 0 12px;border-radius:10px;background:#ffffff18;overflow:hidden}.bar div{height:100%;background:#94c9cd}#newbar{background:#baf0a3}#advice{margin:17px 0 0;color:#ddf6e7}#error{color:#9b3516;font-weight:bold}footer{border-top:1px solid #ccd6d1;padding-top:18px}
+@media(max-width:750px){main{grid-template-columns:1fr}section,aside{padding:16px}body{padding:20px 4%}input{font-size:16px}}
+@media print{button{display:none}body{padding:0}aside{background:white;color:black;border:1px solid}aside small,strong,#advice{color:black}main{grid-template-columns:1fr 1fr}}
+</style>
+<header><b>VOICE AI　/　设备成本 · 01</b><span>模拟案例　·　人民币</span></header>
+<h1>贵 30% 的语音方案，值得试吗？</h1>
+<p>把当月设备量、计费分钟和接入成本分开。下方价格均为演练假设，未引用厂商报价。</p>
+<div><button onclick="preset(5)">5% 小流量</button> <button onclick="preset(100)">全量对照</button> <button onclick="resetAll()">恢复示例</button> <button onclick="print()">打印方案</button></div>
+<main>
+<section><h2>01　业务假设</h2><div class="fields" id="fields"></div>
+<p id="error" role="alert"></p>
+<small>用当月可触达设备存量估算。出货预测只有在全部铺货后才能代入。月活率以激活设备为分母。试点份额按分钟分配，假设两组的单次使用时长一致。</small></section>
+<aside aria-live="polite"><h2>02　切换预算</h2><div id="results">
+<small>每月新增成本 · 含接入费摊销</small><strong id="extra"></strong>
+<div id="rows"></div><p>同一批试点分钟的语音账单</p>
+<small id="oldlabel"></small><div class="bar"><div id="oldbar"></div></div>
+<small id="newlabel"></small><div class="bar"><div id="newbar"></div></div>
+<p id="advice"></p></div></aside></main>
+<h2>03　签约前还要验证什么？</h2>
+<p>用同一批设备做分组，观察改口后任务完成率、附和误停和 P95 停播时延。若新方案让用户聊得更久，改用两组各自的实际分钟重新结算。出现越权动作、内容安全事故或无法回退时暂停放量。</p>
+<footer><span>仅在本机计算，不上传输入。首次接入费用按固定月数平均分摊。</span><span>Voice Agent Solutions</span></footer>
+<script>
+const config=[
+ ['设备存量（台）',200000,1,1e9,1],['激活率（%）',60,0,100],
+ ['激活后月活率（%）',50,0,100],['月使用天数',10,0,31],
+ ['使用日分钟 / 台',3,0,1440],['切换分钟占比（%）',5,0,100],
+ ['原单价（元 / 分）',.05,0,1000],['新单价（元 / 分）',.065,0,1000],
+ ['一次接入费（元）',6000,0,1e9],['摊销月数',6,1,120,1],
+ ['每次有效增量贡献（元）',100,.01,1e7]];
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('zh-CN',{maximumFractionDigits:2});
+const money=n=>'¥'+fmt(n);
+function compute([stock,a,m,d,t,r,p,q,setup,months,margin]){
+ const active=stock*a*m/10000, total=active*d*t, pilot=total*r/100;
+ const change=pilot*(q-p),extra=change+setup/months;
+ return {active,total,pilot,change,extra,monthOne:change+setup,
+   base:pilot*p,next:pilot*q,needed:Math.ceil(Math.max(0,extra)/margin-1e-10)||0};
+}
+function render(){
+ const inputs=[...document.querySelectorAll('input')];
+ const bad=inputs.find(i=>!i.validity.valid);
+ $('results').hidden=!!bad;
+ $('error').textContent=bad?'请检查'+config[Number(bad.id.slice(1))][0]+'的范围或格式。':'';
+ if(bad)return;
+ const x=compute(inputs.map(i=>i.valueAsNumber));
+ $('extra').textContent=money(x.extra);
+ const rows=[['月活设备',fmt(x.active)+' 台'],['全量分钟',fmt(x.total)],['切换分钟',fmt(x.pilot)],
+ ['每月语音价差',money(x.change)],['首月新增现金支出（含全额接入费）',money(x.monthOne)]];
+ $('rows').replaceChildren(...rows.map(([name,value])=>{
+  const el=document.createElement('div'),b=document.createElement('b');
+  el.className='row';b.textContent=value;el.append(name,b);return el;
+ }));
+ const max=Math.max(x.base,x.next,1e-10);
+ for(const [id,val] of [['old',x.base],['new',x.next]]){
+  $(id+'label').textContent=(id==='old'?'原方案 ':'新方案 ')+money(val);
+  $(id+'bar').style.width=(val/max*100)+'%';
+ }
+ $('advice').textContent=!x.pilot?'未切换流量。若尚未投入，请把接入费设为零。':
+ x.needed?'每月至少新增 '+fmt(x.needed)+' 次可归因的付费或续费，才能覆盖新增成本。请用扣除其他变动费用后的单次贡献计算。':'测算无新增月均成本，仍需核验质量和首月现金支出。';
+}
+function preset(v){$('i5').value=v;render()}
+function resetAll(){config.forEach((c,i)=>$('i'+i).value=c[1]);render()}
+config.forEach(([label,value,min,max,step],i)=>{
+ const el=document.createElement('label'),input=document.createElement('input');
+ Object.assign(input,{id:'i'+i,type:'number',required:true,value,min,max,step:step||'any'});
+ input.oninput=render;el.append(label,input);$('fields').append(el);
+});
+render();
+</script>
+</html>
